@@ -692,6 +692,23 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:inherit;
   }
 }
 
+
+/* Corrección del icono hamburguesa: evitar que las reglas antiguas de span pinten un bloque */
+@media(max-width:720px){
+  .mobile-menu-toggle span.hamburger-lines{
+    display:flex!important;flex-direction:column!important;align-items:center!important;
+    justify-content:center!important;gap:4px!important;
+    width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;
+    padding:0!important;margin:0!important;background:transparent!important;
+    border:0!important;border-radius:0!important;box-shadow:none!important;
+  }
+  .mobile-menu-toggle span.hamburger-lines i{
+    display:block!important;width:18px!important;height:2px!important;min-height:2px!important;
+    padding:0!important;margin:0!important;background:#e4c995!important;
+    border:0!important;border-radius:2px!important;box-shadow:none!important;
+  }
+}
+
 </style>
 <!-- v1.35: corregida la comprobación de sesión para evitar llamadas recursivas al abrir acciones de edición -->
 </head>
@@ -879,7 +896,8 @@ function home(){
  </div>
 `;
 }
-function directory(){let isR=page==='reportajes';return header(isR?'Archivo fotográfico':'Directorio',''+(isR?'Mis reportajes':'Hermandades'),isR?'Cada imagen tiene su historial de reportajes de estudio.':'Consulta y organiza tus hermandades y titulares.',`<button class="btn" id="exportBtn">Exportar</button>`)+`<div class="filterbar"><input class="field search" id="search" placeholder="Buscar hermandad o titular..."><select class="field" id="day"><option value="">Todas las jornadas</option>${[...new Set(state.hermandades.map(h=>h.day))].map(d=>`<option>${esc(d)}</option>`).join('')}</select><select class="field" id="brotherhood"><option value="">Todas las hermandades</option>${state.hermandades.map(h=>`<option value="${h.id}">${esc(h.name)}</option>`).join('')}</select><select class="field" id="status"><option value="">Todos los estados</option><option>Pendiente</option><option>Realizado</option></select></div><div id="results"></div>`}
+let directoryFilterState={search:'',day:'',brotherhood:'',status:''};
+function directory(){let isR=page==='reportajes',f=isR?directoryFilterState:{search:'',day:'',brotherhood:'',status:''};return header(isR?'Archivo fotográfico':'Directorio',''+(isR?'Mis reportajes':'Hermandades'),isR?'Cada imagen tiene su historial de reportajes de estudio.':'Consulta y organiza tus hermandades y titulares.',`<button class="btn" id="exportBtn">Exportar</button>`)+`<div class="filterbar"><input class="field search" id="search" placeholder="Buscar hermandad o titular..." value="${esc(f.search)}"><select class="field" id="day"><option value="">Todas las jornadas</option>${[...new Set(state.hermandades.map(h=>h.day))].map(d=>`<option value="${esc(d)}" ${f.day===d?'selected':''}>${esc(d)}</option>`).join('')}</select><select class="field" id="brotherhood"><option value="">Todas las hermandades</option>${state.hermandades.map(h=>`<option value="${h.id}" ${f.brotherhood===h.id?'selected':''}>${esc(h.name)}</option>`).join('')}</select><select class="field" id="status"><option value="">Todos los estados</option><option value="Pendiente" ${f.status==='Pendiente'?'selected':''}>Pendiente</option><option value="Realizado" ${f.status==='Realizado'?'selected':''}>Realizado</option></select></div><div id="results"></div>`}
 function gallery(){
  return header('Archivo visual','Galería','Todos los titulares y sus fotografías en un único espacio.')+
  `<div class="filterbar gallery-filters">
@@ -1010,6 +1028,7 @@ function titularDetail(tid){
  if(!h)return;
  let t=h.titulares.find(x=>x.id===tid);
  selected=h.id;previousPage=page;
+ if(page==='reportajes'){directoryFilterState={search:document.getElementById('search')?.value||'',day:document.getElementById('day')?.value||'',brotherhood:document.getElementById('brotherhood')?.value||'',status:document.getElementById('status')?.value||''}}
  let reports=(t.reports||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
  let reportRows=reports.length?reports.map(r=>`<div class="report-row"><div><strong>${esc(r.title||'Reportaje fotográfico')}</strong><small>${esc(r.date?formatDate(r.date):'Fecha sin indicar')}${r.notes?' · '+esc(r.notes):''}</small>${r.url?`<small><a href="${esc(r.url)}" target="_blank" rel="noopener" style="color:var(--gold2)">Abrir galería / publicación ↗</a></small>`:''}</div><div class="tiny-actions"><span class="status ${r.status==='Realizado'?'done':'pending'}">${esc(r.status||'Pendiente')}</span><button class="btn small" data-edit-report="${t.id}|${r.id}">Editar</button></div></div>`).join(''):'<div class="muted">Todavía no hay reportajes registrados.</div>';
  document.getElementById('main').innerHTML=
