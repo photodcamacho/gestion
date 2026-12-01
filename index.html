@@ -652,6 +652,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:inherit;
 }
 
 .cloud-status{margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.035);overflow-wrap:anywhere}.cloud-status.ok{color:#8ed6a4}.cloud-status.warn{color:#e7b77d}
+.auth-required-notice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px;padding:13px 15px;border:1px solid rgba(214,183,124,.38);border-radius:12px;background:rgba(214,183,124,.08);color:var(--text);font-size:13px}.auth-required-notice strong{color:var(--gold2)}.auth-required-notice span{color:var(--muted)}.auth-required-notice .btn{margin-left:auto}
 </style>
 </head>
 <body>
@@ -679,7 +680,7 @@ const KEY='estudio-cofrade-v127';
 const BLOG='https://photodcamacho.blogspot.com';
 const SUPABASE_URL='https://kherstuvahtvyxukpgsk.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_CsvXZzW4_ZJa4gXNzoBqxA_yxKHWbZE';
-let cloudClient=null, cloudUser=null, cloudSyncTimer=null, cloudBusy=false, cloudPending=false, cloudReady=false;
+let cloudClient=null, cloudUser=null, cloudSyncTimer=null, cloudBusy=false, cloudPending=false, cloudReady=false, appBootstrapping=true;
 try{if(window.supabase?.createClient)cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}})}catch(e){console.error('No se pudo iniciar Supabase',e)}
 let state=load();function cleanSourceLabels(list){(list||[]).forEach(h=>(h.titulares||[]).forEach(t=>(t.reports||[]).forEach(r=>{if(typeof r.notes==='string'&&/Importado de .*? · fila \d+/i.test(r.notes))r.notes='';if(typeof r.source==='string'&&r.source.toLowerCase()==='registro inicial')r.source='Registro inicial'})))}cleanSourceLabels(state.hermandades);cleanSourceLabels(state.archivedBrotherhoods);if(!Array.isArray(state.archivedBrotherhoods))state.archivedBrotherhoods=[];state.hermandades=state.hermandades.filter(h=>{if(h.zone==='Pueblos'){if(!state.archivedBrotherhoods.some(x=>x.id===h.id))state.archivedBrotherhoods.push(h);return false}return true});let page='inicio',selected=null,blogLoading={},previousPage='reportajes',blogCandidates=[],currentTitularId=null,calCursor=new Date(),calView='month',googleAccessToken=null,googleCalendars=[],googleEvents=[],googleTokenClient=null;
 function load(){try{let raw=localStorage.getItem(KEY)||localStorage.getItem('estudio-cofrade-v126')||localStorage.getItem('estudio-cofrade-v125')||localStorage.getItem('estudio-cofrade-v124')||localStorage.getItem('estudio-cofrade-v123')||localStorage.getItem('estudio-cofrade-v122')||localStorage.getItem('estudio-cofrade-v121')||localStorage.getItem('estudio-cofrade-v120')||localStorage.getItem('estudio-cofrade-v119')||localStorage.getItem('estudio-cofrade-v118')||localStorage.getItem('estudio-cofrade-v117')||localStorage.getItem('estudio-cofrade-v116')||localStorage.getItem('estudio-cofrade-v115')||localStorage.getItem('estudio-cofrade-v114')||localStorage.getItem('estudio-cofrade-v112')||localStorage.getItem('estudio-cofrade-v111')||localStorage.getItem('estudio-cofrade-v110')||localStorage.getItem('estudio-cofrade-v19')||localStorage.getItem('estudio-cofrade-v17')||localStorage.getItem('estudio-cofrade-v16')||localStorage.getItem('estudio-cofrade-v15')||localStorage.getItem('estudio-cofrade-v13')||localStorage.getItem('estudio-cofrade-v12')||localStorage.getItem('estudio-cofrade-v11')||localStorage.getItem('estudio-cofrade-v10')||localStorage.getItem('estudio-cofrade-v9')||localStorage.getItem('estudio-cofrade-v8')||localStorage.getItem('estudio-cofrade-v7')||localStorage.getItem('estudio-cofrade-v6')||localStorage.getItem('estudio-cofrade-v5')||localStorage.getItem('estudio-cofrade-v4')||localStorage.getItem('estudio-cofrade-v3')||localStorage.getItem('estudio-cofrade-v2');let x=raw?JSON.parse(raw):null;if(x&&Array.isArray(x.hermandades)){localStorage.setItem(KEY,JSON.stringify(x));return x}}catch(e){}return {hermandades:structuredClone(SEED),contacts:[],events:[],version:3}}
@@ -699,10 +700,17 @@ const reviewNotes={"Humildad (Sevilla Este)|Ntra. Sra. de los Desamparados": {"n
 }
 applyArtisticData();
 save();
+appBootstrapping=false;
 
 function save(){
+  if(!cloudUser&&!appBootstrapping){
+    state=load();
+    alert('Para editar o guardar cambios, primero debes iniciar sesión en Configuración → Sincronización en la nube.');
+    return false;
+  }
   localStorage.setItem(KEY,JSON.stringify(state));
   if(cloudUser&&cloudClient){cloudPending=true;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>syncCloudNow(),900)}
+  return true;
 }
 async function syncCloudNow(){
   if(!cloudClient||!cloudUser||cloudBusy||!cloudPending)return;
@@ -778,7 +786,7 @@ function norm(s=''){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g
 function allTitulares(){return state.hermandades.flatMap(h=>h.titulares.map(t=>({...t,brotherhood:h.name,brotherhoodId:h.id,day:h.day,zone:h.zone,blogUrl:h.blogUrl})))}
 function allReports(){return state.hermandades.flatMap(h=>h.titulares.flatMap(t=>(t.reports||[]).map(r=>({...r,brotherhood:h.name,titular:t.name,brotherhoodId:h.id,titularId:t.id,day:h.day,zone:h.zone}))))}
 function header(k,t,d,buttons=''){return `<div class="topbar"><div><div class="eyebrow">${k}</div><h1>${t}</h1><div class="sub">${d||''}</div></div><div class="actions">${buttons}</div></div>`}
-function render(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));let m=document.getElementById('main');if(page==='inicio')m.innerHTML=home();else if(page==='hermandades'||page==='reportajes')m.innerHTML=directory();else if(page==='galeria')m.innerHTML=gallery();else if(page==='contactos')m.innerHTML=contactsPage();else if(page==='configuracion')m.innerHTML=settings();bind()}
+function render(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));let m=document.getElementById('main');if(page==='inicio')m.innerHTML=home();else if(page==='hermandades'||page==='reportajes')m.innerHTML=directory();else if(page==='galeria')m.innerHTML=gallery();else if(page==='contactos')m.innerHTML=contactsPage();else if(page==='configuracion')m.innerHTML=settings();if(!cloudUser&&page!=='configuracion')m.insertAdjacentHTML('afterbegin',`<div class="auth-required-notice"><strong>Inicio de sesión obligatorio para editar</strong><span> Puedes consultar la aplicación, pero para añadir, modificar o guardar cualquier dato debes iniciar sesión.</span><button class="btn primary small" id="goCloudLogin">Iniciar sesión</button></div>`);bind();document.getElementById('goCloudLogin')?.addEventListener('click',()=>{page='configuracion';render()})}
 
 function home(){
  let reports=allReports();
@@ -941,19 +949,15 @@ function titularDetail(tid){
     ${t.blogPostUrl?`<p style="margin-top:12px"><a href="${esc(t.blogPostUrl)}" target="_blank" rel="noopener" class="blog-link">Ver publicación en photodcamacho ↗</a></p>`:''}
    </div></div>
   </div>
-  <div class="section-title"><div><h2>1. Datos completos del titular</h2><p>Nombre oficial y denominación de la imagen.</p></div></div>
-  <div class="block titular-data-grid">
-   <div class="bh-overview-item"><small>Nombre oficial</small><strong>${esc(t.officialName||t.name)}</strong></div>
-  </div>
-  <div class="section-title"><div><h2>2. Información artística</h2><p>Autoría, fecha de ejecución e intervenciones documentadas.</p></div></div>
+  <div class="section-title"><div><h2>1. Información artística</h2><p>Autoría, fecha de ejecución e intervenciones documentadas.</p></div></div>
   <div class="block titular-data-grid">
    <div class="bh-overview-item"><small>Autor / escultor</small><strong>${esc(t.artisticAuthor||'Sin datos documentados')}</strong></div>
    <div class="bh-overview-item"><small>Fecha de ejecución</small><strong>${esc(t.executionDate||'Sin datos documentados')}</strong></div>
    ${t.artisticSourceUrl?`<div class="bh-overview-item full"><small>Fuente documental</small><a href="${esc(t.artisticSourceUrl)}" target="_blank" rel="noopener">Consultar fuente ↗</a></div>`:''}
   </div>
-  <div class="section-title"><div><h2>3. Reportajes fotográficos</h2><p>Un único listado con el estado de cada reportaje.</p></div><button class="btn small" id="addReportInline">+ Añadir</button></div>
+  <div class="section-title"><div><h2>2. Reportajes fotográficos</h2><p>Un único listado con el estado de cada reportaje.</p></div><button class="btn small" id="addReportInline">+ Añadir</button></div>
   <div class="block"><div class="report-list">${reportRows}</div></div>
-  <div class="section-title"><div><h2>4. Datos de interés</h2><p>Observaciones y particularidades de esta imagen.</p></div></div>
+  <div class="section-title"><div><h2>3. Datos de interés</h2><p>Observaciones y particularidades de esta imagen.</p></div></div>
   <div class="block">${t.interestNotes?`<div class="preserve-lines">${esc(t.interestNotes)}</div>`:'<p class="muted">Todavía no hay observaciones registradas.</p>'}</div>
   <div class="block"><div class="form-actions"><button class="btn" id="editCurrentTitularBottom">Editar todos los datos</button></div></div>`;
  bind();
