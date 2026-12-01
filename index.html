@@ -693,6 +693,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:inherit;
 }
 
 </style>
+<!-- v1.35: corregida la comprobación de sesión para evitar llamadas recursivas al abrir acciones de edición -->
 </head>
 <body>
 <div class="shell">
@@ -807,7 +808,7 @@ async function cloudSignOut(){
   await cloudClient.auth.signOut();cloudUser=null;cloudPending=false;setCloudStatus('Sesión cerrada. Los datos de este dispositivo se conservan.');render();
 }
 function requireCloudLogin(action){
-  if(cloudUser){action?.();return true}
+  if(cloudUser)return true;
   window.pendingCloudAction=action||null;
   openModal(`<h2>Iniciar sesión</h2><p class="muted">Para editar y sincronizar tus datos, inicia sesión con tu cuenta de photodcamacho · Gestión.</p><form id="actionLoginForm"><div class="form-row"><label>Correo electrónico</label><input class="field" id="actionLoginEmail" type="email" autocomplete="username" required placeholder="tu correo"></div><div class="form-row"><label>Contraseña</label><input class="field" id="actionLoginPassword" type="password" autocomplete="current-password" required placeholder="Tu contraseña"></div><p id="actionLoginStatus" class="muted" style="font-size:12px"></p><div class="modal-actions"><button type="button" class="btn" id="actionLoginCancel">Cancelar</button><button type="submit" class="btn primary">Iniciar sesión</button></div></form><p class="muted" style="font-size:12px;margin-top:12px">¿Aún no tienes cuenta? <button type="button" class="btn small" id="actionCreateAccount">Crear cuenta</button></p>`);
   document.getElementById('actionLoginCancel').onclick=()=>{window.pendingCloudAction=null;closeModal()};
